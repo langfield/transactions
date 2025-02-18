@@ -1,0 +1,204 @@
+{
+  "transactions": [
+    {
+      "id": "tx_a1b2c3d4",
+      "merchant": "Amazon",
+      "amount": 299.99,
+      "timestamp": "2024-02-17T10:30:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "5942",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_b2c3d4e5",
+      "merchant": "Amazon",
+      "amount": 299.99,
+      "timestamp": "2024-02-17T10:32:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "5942",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_c3d4e5f6",
+      "merchant": "Stripe",
+      "amount": 2500.00,
+      "timestamp": "2024-02-17T11:15:00Z",
+      "card_id": "card_789ghi",
+      "status": "posted",
+      "mcc": "7399",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_d4e5f6g7",
+      "merchant": "AWS",
+      "amount": 1876.23,
+      "timestamp": "2024-02-17T12:00:00Z",
+      "card_id": "card_123abc",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_e5f6g7h8",
+      "merchant": "Google Cloud",
+      "amount": 943.21,
+      "timestamp": "2024-02-17T13:45:00Z",
+      "card_id": "card_123abc",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_f6g7h8i9",
+      "merchant": "Uber",
+      "amount": 42.50,
+      "timestamp": "2024-02-17T14:30:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "4121",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_g7h8i9j0",
+      "merchant": "Uber",
+      "amount": 42.50,
+      "timestamp": "2024-02-17T14:31:00Z",
+      "card_id": "card_456def",
+      "status": "declined",
+      "mcc": "4121",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_h8i9j0k1",
+      "merchant": "Slack",
+      "amount": 150.00,
+      "timestamp": "2024-02-17T15:00:00Z",
+      "card_id": "card_789ghi",
+      "status": "pending",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_i9j0k1l2",
+      "merchant": "Apple",
+      "amount": 1299.00,
+      "timestamp": "2024-02-17T16:20:00Z",
+      "card_id": "card_123abc",
+      "status": "posted",
+      "mcc": "5732",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_j0k1l2m3",
+      "merchant": "Amazon",
+      "amount": 79.99,
+      "timestamp": "2024-02-17T17:00:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "5942",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_k1l2m3n4",
+      "merchant": "Stripe",
+      "amount": 3500.00,
+      "timestamp": "2024-02-18T09:00:00Z",
+      "card_id": "card_789ghi",
+      "status": "posted",
+      "mcc": "7399",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_l2m3n4o5",
+      "merchant": "AWS",
+      "amount": 2143.87,
+      "timestamp": "2024-02-18T10:30:00Z",
+      "card_id": "card_123abc",
+      "status": "pending",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_m3n4o5p6",
+      "merchant": "Github",
+      "amount": 21.00,
+      "timestamp": "2024-02-18T11:15:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_n4o5p6q7",
+      "merchant": "Shopify",
+      "amount": 299.00,
+      "timestamp": "2024-02-18T12:00:00Z",
+      "card_id": "card_789ghi",
+      "status": "posted",
+      "mcc": "7399",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_o5p6q7r8",
+      "merchant": "Notion",
+      "amount": 24.00,
+      "timestamp": "2024-02-18T13:30:00Z",
+      "card_id": "card_123abc",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_p6q7r8s9",
+      "merchant": "Adobe",
+      "amount": 52.99,
+      "timestamp": "2024-02-18T14:45:00Z",
+      "card_id": "card_456def",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_q7r8s9t0",
+      "merchant": "Salesforce",
+      "amount": 150.00,
+      "timestamp": "2024-02-18T15:30:00Z",
+      "card_id": "card_789ghi",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_r8s9t0u1",
+      "merchant": "Zoom",
+      "amount": 149.90,
+      "timestamp": "2024-02-18T16:15:00Z",
+      "card_id": "card_123abc",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_s9t0u1v2",
+      "merchant": "Microsoft",
+      "amount": 1999.00,
+      "timestamp": "2024-02-18T17:00:00Z",
+      "card_id": "card_456def",
+      "status": "declined",
+      "mcc": "7372",
+      "currency": "USD"
+    },
+    {
+      "id": "tx_t0u1v2w3",
+      "merchant": "Google Cloud",
+      "amount": 876.54,
+      "timestamp": "2024-02-19T09:30:00Z",
+      "card_id": "card_789ghi",
+      "status": "posted",
+      "mcc": "7372",
+      "currency": "USD"
+    }
+  ]
+}

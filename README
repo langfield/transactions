@@ -1,0 +1,6 @@
+* tests/quickcheck
+* criterion
+* observability/auditability
+* streaming/lazy bytestring
+* invalid dates
+* time complexity

@@ -1,7 +1,11 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE OverloadedStrings #-}
 module Main where
+
+import GHC.Generics
 
 import Control.Monad
 import Control.Arrow hiding (loop, left, right)
@@ -22,6 +26,7 @@ import Data.Functor
 import Data.Functor.Identity (Identity (..))
 
 import Data.Set (Set)
+import Data.Ord
 import Data.Char
 import Data.Void (Void)
 import Data.Time
@@ -30,7 +35,6 @@ import Data.Tuple
 import Data.Maybe
 import Data.Array
 import Data.Graph hiding (Tree (..), dfs)
-import Data.Aeson
 import Data.Vector (Vector)
 import Data.Monoid
 import Data.Function
@@ -39,6 +43,9 @@ import Data.Sequence (Seq (..), (|>))
 import Data.Map.Strict (Map)
 import Data.Tree.Pretty
 import Data.Containers.ListUtils
+
+import Data.Aeson
+import Data.Aeson.Types
 
 import Algebra.Graph.AdjacencyMap hiding (tree)
 import Algebra.Graph.AdjacencyMap.Algorithm hiding (bfs, dfs)
@@ -58,11 +65,12 @@ import Test.QuickCheck
 import Test.QuickCheck.Instances ()
 
 import qualified Data.Set as S
-import qualified Data.Tree as T
+import qualified Data.Text as T
 import qualified Data.Heap as H
+import qualified Data.Tree as TR
 import qualified Data.Graph as G
 import qualified Data.Vector as V
-import qualified Data.Sequence as SEQ
+import qualified Data.Sequence as SS
 import qualified Data.Foldable1 as F1
 import qualified Data.Map.Strict as M
 import qualified Data.List.NonEmpty as NE
@@ -72,7 +80,7 @@ import qualified Text.Megaparsec.Char.Lexer as L
 import Debug.Trace (trace)
 
 type Handles = (Handle,Handle,Handle)
-type RoseTree = T.Tree
+type RoseTree = TR.Tree
 
 trace' :: Show a => String -> a -> a
 trace' s x = trace (s ++ ": " ++ show x) x
@@ -162,11 +170,11 @@ parseTree = bft . read' . sed "s/null/Nothing/g ; s/([0-9]+)/Just \\1/g"
 -- | Rose tree from binary tree.
 toRose :: Tree a -> Maybe (RoseTree a)
 toRose Nil          = Nothing
-toRose (Node x l r) = Just (T.Node x (catMaybes [toRose l, toRose r]))
+toRose (Node x l r) = Just (TR.Node x (catMaybes [toRose l, toRose r]))
 
 -- | Convert values of a rose tree to strings.
 stringify :: Show a => RoseTree a -> RoseTree String
-stringify (T.Node x children) = T.Node (show x) (map stringify children)
+stringify (TR.Node x children) = TR.Node (show x) (map stringify children)
 
 -- | Pretty print a binary tree.
 display :: Show a => Tree a -> String
@@ -252,7 +260,7 @@ bfsOnN ::
   (a -> [a]) {- ^ successor state generator -} ->
   [a]        {- ^ initial states            -} ->
   [a]        {- ^ reachable states          -}
-bfsOnN rep next start = loop S.empty (SEQ.fromList start)
+bfsOnN rep next start = loop S.empty (SS.fromList start)
   where
     loop _ Empty = []
     loop !seen (x :<| q)
@@ -266,25 +274,110 @@ bfsOnN rep next start = loop S.empty (SEQ.fromList start)
 
 -- Solution ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-type MCC = Int
+-- | For safety we'd want all of these to be newtypes, possibly.
+type MCC = String
 type TxId = String
 type CardId = String
-type Merchant = String
 type Amount = Double
+type Merchant = String
+
 data Status = Pending | Posted | Declined deriving (Eq, Ord, Show)
-data Currency = USD | EUR deriving (Eq, Ord, Show)
+data Currency = USD | EUR deriving (Eq, Ord, Show, Generic)
 
-data Transaction = Transaction TxId Merchant Amount UTCTime CardId Status MCC Currency
-  deriving (Eq, Ord, Show)
+newtype Obj = Obj { transactions :: [Transaction] } deriving (Eq, Ord, Show, Generic)
 
-solution :: a -> a
-solution = undefined
+data Transaction = Transaction
+  { txId :: TxId
+  , txMerchant :: Merchant
+  , txAmt :: Amount
+  , txTime :: UTCTime
+  , txCard :: CardId
+  , txStatus :: Status
+  , txMCC :: MCC
+  , txCurrency :: Currency
+  }
+  deriving (Eq, Ord)
+
+instance Show Transaction where
+  show tx = unwords
+    [ "Transaction"
+    , txId tx
+    , show (txTime tx)
+    , txCard tx
+    , txMCC tx
+    , show (txCurrency tx)
+    , show (txStatus tx)
+    , show (txAmt tx)
+    , "\t"
+    , txMerchant tx
+    ]
+
+instance FromJSON Obj where
+instance FromJSON Currency where
+
+instance FromJSON Status where
+  parseJSON = withText "Status" $ \t -> case t of
+    "pending"  -> pure Pending
+    "posted"   -> pure Posted
+    "declined" -> pure Declined
+    _ -> fail $ "Invalid status: " ++ T.unpack t
+
+instance FromJSON Transaction where
+  parseJSON (Object v) = Transaction
+    <$> v .: "id"
+    <*> v .: "merchant"
+    <*> v .: "amount"
+    <*> v .: "timestamp"
+    <*> v .: "card_id"
+    <*> v .: "status"
+    <*> v .: "mcc"
+    <*> v .: "currency"
+  parseJSON invalid =
+    prependFailure "Parse failed for 'Transaction': " (typeMismatch "Object" invalid)
+
+-- | Equivalence class for duplicate transactions.
+data Duplicate = Duplicate Merchant Amount CardId UTCTime deriving (Ord, Show)
+
+instance Eq Duplicate where
+  Duplicate m1 amt1 card1 time1 == Duplicate m2 amt2 card2 time2 =
+    m1 == m2 && amt1 == amt2 && card1 == card2 && diffUTCTime time1 time2 < 300
+
+toDuplicate :: Transaction -> Duplicate
+toDuplicate tx = Duplicate (txMerchant tx) (txAmt tx) (txCard tx) (txTime tx)
 
 -- Entrypoint ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-run :: [String] -> IO ()
-run [filepath] = pure () -- readFile filepath
-run args = error $ "bad args: " ++ show args
+showVol :: NonEmpty Transaction -> String
+showVol txs@(tx :| _) = txMerchant tx ++ ": " ++ show (length txs)
+
+showAvgAmt :: (MCC, Amount) -> String
+showAvgAmt (mcc, amt) = mcc ++ ": " ++ show amt
+
+topNByVol :: Int -> [Transaction] -> [NonEmpty Transaction]
+topNByVol n = take n . sortOn (Down . length) . NE.groupAllWith txMerchant
+
+-- | Only safe when list is nonempty! Otherwise exception: divide by zero!
+avgAmt :: NonEmpty Transaction -> (MCC, Amount)
+avgAmt txs@(tx :| _) = (txMCC tx, sum (NE.map txAmt txs) / fromIntegral (length txs))
+
+avgAmtByMCC :: [Transaction] -> [(MCC, Amount)]
+avgAmtByMCC = map avgAmt . NE.groupAllWith txMCC . filter ((/= Declined) . txStatus)
+
+printDup :: NonEmpty Transaction -> IO ()
+printDup ts = mapM_ print ts >> putStrLn ""
+
+run :: Obj -> IO ()
+run (Obj txs) = do
+  putStrLn "\nTop 5 merchants by tx vol\n~~~~~~~~~~~~~~~~~~~~~~~~~"
+  mapM_ (putStrLn . showVol) $ topNByVol 5 txs
+  putStrLn "\nDuplicate tx groups\n~~~~~~~~~~~~~~~~~~~"
+  mapM_ printDup $ NE.groupAllWith toDuplicate txs
+  putStrLn "\nAvg amt by merchant category\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+  mapM_ (putStrLn . showAvgAmt) $ avgAmtByMCC txs
+
+parseArgs :: [String] -> IO ()
+parseArgs [filepath] = eitherDecodeFileStrict filepath >>= either error run
+parseArgs args = error $ "bad args: " ++ show args
 
 #ifdef TESTSUITE
 main :: IO ()
@@ -299,5 +392,5 @@ main = do
         True `shouldBe` False
 #else
 main :: IO ()
-main = putStrLn "Running program."
+main = getArgs >>= parseArgs
 #endif
