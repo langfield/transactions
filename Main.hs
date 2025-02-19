@@ -314,7 +314,7 @@ instance Show Transaction where
 
 parseUTCTime :: Value -> Parser UTCTime
 parseUTCTime = withText "UTCTime" $ \t ->
-  case parseTimeM True defaultTimeLocale "%H:%M:%SZ" (T.unpack t) of
+  case parseTimeM True defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ" (T.unpack t) of
     Just ut -> pure ut
     Nothing -> fail $ "Failed parsing UTCTime, invalid value: " ++ T.unpack t
 
