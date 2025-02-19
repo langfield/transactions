@@ -9,6 +9,7 @@ import GHC.Generics
 
 import Control.Monad
 import Control.Arrow hiding (loop, left, right)
+import Control.Exception
 import Control.Concurrent
 import Control.Applicative
 import Control.Monad.Combinators.Expr
@@ -61,7 +62,7 @@ import Test.Hspec.Core.Runner
 
 import Test.LeanCheck.Instances ()
 
-import Test.QuickCheck
+import Test.QuickCheck hiding (Result (..))
 import Test.QuickCheck.Instances ()
 
 import qualified Data.Set as S
@@ -346,7 +347,7 @@ data Duplicate = Duplicate Merchant Amount CardId UTCTime deriving (Ord, Show)
 
 instance Eq Duplicate where
   Duplicate m1 amt1 card1 time1 == Duplicate m2 amt2 card2 time2 =
-    m1 == m2 && amt1 == amt2 && card1 == card2 && diffUTCTime time1 time2 < 300
+    m1 == m2 && amt1 == amt2 && card1 == card2 && abs (diffUTCTime time1 time2) < 300
 
 toDuplicate :: Transaction -> Duplicate
 toDuplicate tx = Duplicate (txMerchant tx) (txAmt tx) (txCard tx) (txTime tx)
@@ -389,13 +390,64 @@ parseArgs args = error $ "bad args: " ++ show args
 main :: IO ()
 main = do
   hspecWith defaultConfig { configFailFast = True, configColorMode = ColorAlways } $ do
-    describe "solution" $ do
+    let testTime :: UTCTime
+        testTime = UTCTime (fromGregorian 2020 1 1) 0
 
-      it "handles example 1" $ do
-        True `shouldBe` False
+    describe "showVol" $ do
+      it "returns the merchant and volume of transactions" $ do
+        let tx = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            txs = tx :| [tx, tx]
+        showVol txs `shouldBe` "Alice: 3"
 
-      it "handles example 2" $ do
-        True `shouldBe` False
+    describe "showAvgAmt" $ do
+      it "formats the MCC and average amount correctly" $ do
+        showAvgAmt ("1234", 15.0) `shouldBe` "1234: 15.0"
+
+    describe "topNByVol" $ do
+      it "groups transactions by merchant and returns top N groups by volume" $ do
+        let tx1 = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            tx2 = Transaction "tx2" "Alice" 20.0 testTime "card1" Posted "1234" USD
+            tx3 = Transaction "tx3" "Bob"   30.0 testTime "card2" Pending "5678" EUR
+            tx4 = Transaction "tx4" "Bob"   40.0 testTime "card2" Posted "5678" EUR
+            groups = topNByVol 2 [tx1, tx2, tx3, tx4]
+        length groups `shouldBe` 2
+        -- Each group should contain 2 transactions
+        all (\grp -> length grp == 2) groups `shouldBe` True
+
+    describe "avgAmt" $ do
+      it "calculates the average amount for a group of transactions" $ do
+        let tx1 = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            tx2 = Transaction "tx2" "Alice" 20.0 testTime "card1" Posted "1234" USD
+            ne = tx1 :| [tx2]
+        avgAmt ne `shouldBe` ("1234", 15.0)
+
+    describe "avgAmtByMCC" $ do
+      it "groups transactions by MCC (ignoring Declined) and computes averages" $ do
+        let tx1 = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            tx2 = Transaction "tx2" "Alice" 20.0 testTime "card1" Posted "1234" USD
+            tx3 = Transaction "tx3" "Bob"   30.0 testTime "card2" Pending "5678" EUR
+            tx4 = Transaction "tx4" "Alice" 40.0 testTime "card1" Declined "1234" USD
+            tx5 = Transaction "tx5" "Bob"   50.0 testTime "card2" Posted "5678" EUR
+            result = avgAmtByMCC [tx1, tx2, tx3, tx4, tx5]
+        -- The Declined transaction (tx4) should be filtered out.
+        result `shouldMatchList` [("1234", 15.0), ("5678", 40.0)]
+
+    describe "toDuplicate" $ do
+      it "treats transactions within 300 seconds as duplicates" $ do
+        let tx  = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            -- Create a transaction 200 seconds later (within threshold)
+            tx' = tx { txTime = addUTCTime 200 testTime }
+        toDuplicate tx `shouldBe` toDuplicate tx'
+      it "distinguishes transactions more than 300 seconds apart" $ do
+        let tx  = Transaction "tx1" "Alice" 10.0 testTime "card1" Posted "1234" USD
+            -- Create a transaction 400 seconds later (beyond threshold)
+            tx' = tx { txTime = addUTCTime 400 testTime }
+        toDuplicate tx `shouldNotBe` toDuplicate tx'
+
+    describe "parseArgs" $ do
+      it "errors on incorrect number of arguments" $ do
+        parseArgs [] `shouldThrow` anyException
+
 #else
 main :: IO ()
 main = getArgs >>= parseArgs
