@@ -4,3 +4,4 @@
 * streaming/lazy bytestring
 * invalid dates
 * time complexity
+* crashing vs resilient error-handling

@@ -312,6 +312,12 @@ instance Show Transaction where
     , txMerchant tx
     ]
 
+parseUTCTime :: Value -> Parser UTCTime
+parseUTCTime = withText "UTCTime" $ \t ->
+  case parseTimeM True defaultTimeLocale "%H:%M:%SZ" (T.unpack t) of
+    Just ut -> pure ut
+    Nothing -> fail $ "Failed parsing UTCTime, invalid value: " ++ T.unpack t
+
 instance FromJSON Obj where
 instance FromJSON Currency where
 
@@ -327,7 +333,7 @@ instance FromJSON Transaction where
     <$> v .: "id"
     <*> v .: "merchant"
     <*> v .: "amount"
-    <*> v .: "timestamp"
+    <*> (v .: "timestamp" >>= parseUTCTime)
     <*> v .: "card_id"
     <*> v .: "status"
     <*> v .: "mcc"
